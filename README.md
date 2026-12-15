@@ -8,14 +8,20 @@ Paste a GitHub profile and a job description (or just a job role). RecruiterEye 
 
 ## Current status
 
-As of 13 November 2026, the Phase 3 backend is implemented and has completed a
-live review using GitHub and Groq. That run fetched 6 repositories, scored 4,
-and returned reviews for RecruiterEye and LatentSpace.
+The Phase 3 backend (`POST /review`) is implemented and completed a live
+integration run using GitHub and Groq on 13 November 2026 (6 repositories
+fetched, 4 scored, and reviews returned for RecruiterEye and LatentSpace).
 
-- **API tests:** all 32 tests in `tests/test_review_api.py` passed locally.
-- **Frontend:** not built yet. `/docs` is Swagger's API testing interface.
-- **Next milestone:** a minimal UI with a GitHub username field, job description
-  input, loading feedback, review results, and empty/error states.
+- **Tests:** all 55 mocked tests across `tests/` passed locally on
+  15 December 2026 (with 1 existing Starlette `TestClient` warning).
+- **Frontend (Step 1 of 3):** FastAPI now serves a minimal, responsive input
+  page at `/` (`backend/web/`), with client-side validation and a 3000-character
+  counter. It is currently a form preview only and does **not** call
+  `POST /review` yet; browser visual QA is still pending. Use `/docs` or `curl`
+  to run reviews.
+- **Next milestone:** finish browser visual QA on `/`, wire the form to
+  `POST /review`, and render loading feedback, review results, and empty/error
+  states.
 - **Known limitation:** reviews can make unsupported claims from incomplete
   source samples. Better file selection and evidence-backed findings are deferred
   follow-up work; a successful request does not establish review accuracy.
@@ -34,7 +40,7 @@ The idea is a funnel: cheap steps first, expensive steps last, on fewer repos.
 4. **Score:** a small LLM rates each repo on commit history, structure and README.
 5. **Review:** a stronger LLM reads the code of the top 1-2 repos and writes the final review.
 
-The pipeline is available through `POST /review`: it scores up to four relevant repos and deeply reviews up to two using the supplied job context. The standalone reviewer example reviews only the first selected repo. The web UI is still pending.
+The pipeline is available through `POST /review`: it scores up to four relevant repos and deeply reviews up to two using the supplied job context. The standalone reviewer example reviews only the first selected repo. A minimal input form is served at `/`, while connecting it to `POST /review` and rendering results is still pending.
 
 ## Architecture flow
 
@@ -67,8 +73,9 @@ flowchart TD
 handles GitHub data, while `backend/agent/` contains keyword extraction, filtering,
 scoring, and reviewing. The LLM stages share `backend/agent/llm.py`.
 Dotted arrows show failure paths; an upstream failure ends the request without
-returning partial reviews. LangGraph, persistence, streaming, and the web UI are
-planned for later phases.
+returning partial reviews. FastAPI currently serves the Step 1 input page at
+`/`; connecting the UI to `POST /review`, along with LangGraph, persistence,
+and streaming, is planned for later phases.
 
 ## Tech
 
@@ -85,6 +92,7 @@ recruitereye/
 │   ├── github_api/      # talks to GitHub
 │   ├── agent/           # llm, keywords, filter, scorer, reviewer
 │   ├── routers/         # API endpoints
+│   ├── web/             # minimal input page (index.html, styles.css, form.js)
 │   ├── db/              # later
 │   └── rag/             # later
 ├── tests/              # helper, API pipeline, and upstream-error tests
@@ -100,6 +108,9 @@ recruitereye/
 - [x] Phase 3: filter, score, review behind one endpoint, with validation and mocked tests
 - [x] Manual live review with GitHub and Groq
 - [ ] Next milestone: minimal web UI for the existing backend
+  - [x] Step 1: responsive input page served at `/` with client-side validation
+  - [ ] Step 2: connect form to `POST /review` (loading, results, empty, and error states)
+  - [ ] Step 3: browser verification and end-to-end live check
 - [ ] Phase 4: LangGraph
 - [ ] Phase 5: database and streaming
 - [ ] Phase 6: RAG with cited guidelines
@@ -144,6 +155,8 @@ curl.exe http://127.0.0.1:8000/health
 ```
 
 Expected response: `{"status":"ok"}`. This checks the app, not GitHub or Groq access.
+You can also open `http://127.0.0.1:8000/` to preview the Step 1 input page
+(local validation only; use `/docs` or `curl.exe` below to run a review).
 Press `Ctrl+C` in the server terminal to stop it.
 
 ## Review API
@@ -215,9 +228,9 @@ python -B -m pytest -q -p no:cacheprovider
 Tests use fake configuration and mocked GitHub/Groq calls; they do not read `.env`
 or make network calls. They cover helper functions, the combined pipeline, input
 validation, empty profiles, model output validation, and upstream errors.
-The local API-file run on 13 November 2026 passed all 32 tests with one
-Starlette TestClient deprecation warning. This result applies to that file;
-it is not a recorded full-suite result.
+The full mocked suite passed all 55 tests on 15 December 2026
+(`python -B -m pytest -q -p no:cacheprovider`) with one Starlette
+`TestClient` deprecation warning.
 
 A separate manual run with configured credentials returned 6 fetched repos,
 4 scored repos, and 2 reviews. It confirmed live integration, while also exposing
@@ -242,6 +255,6 @@ Portfolio priority: complete a small, explainable LLM product.
 - [ ] Give scoring weights and sampling limits named constants and explain their rationale.
 - [x] Document the sampled-source review limits (up to 3 files, 2000 characters per file) and the need to verify findings.
 - [ ] Add one complete request/response example, a fixture-based demo, and a small evaluation set checking whether reviews refer to actual evidence.
-- [ ] Add a minimal UI for the existing endpoint with clear loading, empty and upstream-error states.
+- [ ] Add a minimal UI for the existing endpoint with clear loading, empty and upstream-error states (Step 1 input page at `/` is added; API integration and result/error states remain open).
 - [ ] Trim the roadmap to immediate deliverables; defer payments, chatbot, RAG and framework rewrites.
 - [ ] After changes, run the existing mocked tests and separately record any live-service verification.
