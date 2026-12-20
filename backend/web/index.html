@@ -4,69 +4,169 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="See your GitHub the way a recruiter does. Review your projects against your next role.">
-    <title>RecruiterEye — a fresh look at your GitHub</title>
+    <title>RecruiterEye — GitHub portfolio review</title>
     <link rel="stylesheet" href="/static/styles.css">
     <script src="/static/form.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- Top bar -->
     <header class="site-header">
       <a class="brand" href="/" aria-label="RecruiterEye home">
         <span class="brand-mark" aria-hidden="true">r.</span>
-        RecruiterEye
+        <span class="brand-name">RecruiterEye</span>
       </a>
-      <a class="header-link" href="#how-it-works">How it works</a>
+      <nav class="header-nav" aria-label="Primary">
+        <a class="header-link" href="#how-it-works">How it works</a>
+        <a class="header-link" href="/docs">API docs</a>
+      </nav>
     </header>
 
-    <main id="main">
+    <main id="main" class="page">
+      <!-- Intro -->
       <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">A fresh perspective on your projects</p>
-        <h1 id="page-title">See your GitHub through<br class="desktop-break"> a recruiter's eyes.</h1>
-        <p class="intro">Your projects tell a story. Find out how they fit your next role,<br class="desktop-break"> what stands out, and what you can improve.</p>
+        <h1 id="page-title">See your GitHub through a recruiter's eyes.</h1>
+        <p class="intro">Enter a username and target role. RecruiterEye picks your most relevant repos, scores them, and highlights what to fix.</p>
       </section>
 
-      <section class="review-section" aria-labelledby="form-title">
-        <div class="section-heading">
-          <h2 id="form-title">Start with your profile</h2>
-          <p>A GitHub username and a little context are all you need.</p>
-        </div>
+      <!-- Input form -->
+      <section class="card form-card" aria-labelledby="form-title">
+        <h2 id="form-title" class="visually-hidden">Run a GitHub review</h2>
         <form id="review-form" novalidate>
           <div class="field">
-            <label for="username">GitHub username <span class="required">(required)</span></label>
-            <input id="username" name="username" type="text" required maxlength="39" pattern="[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*" placeholder="e.g. octocat" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="username-hint username-error">
-            <p id="username-hint" class="hint">Just your username, without the github.com link.</p>
+            <label for="username">GitHub username <span class="required">required</span></label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              required
+              maxlength="39"
+              pattern="[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*"
+              placeholder="e.g. octocat"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              aria-describedby="username-hint username-error"
+            >
+            <p id="username-hint" class="hint">Username only — leave out the github.com link.</p>
             <p id="username-error" class="error" hidden></p>
           </div>
 
           <div class="field">
             <div class="label-row">
-              <label for="job-input">Your next role <span class="required">(required)</span></label>
+              <label for="job-input">Target role or job description <span class="required">required</span></label>
               <span id="job-count" class="counter" aria-hidden="true">0 / 3000</span>
             </div>
-            <textarea id="job-input" name="job_input" rows="5" required maxlength="3000" placeholder="e.g. Backend developer using Python and FastAPI, or paste a job description here…" aria-describedby="job-hint job-error"></textarea>
-            <p id="job-hint" class="hint">A job title or a full job description. Up to 3000 characters.</p>
+            <textarea
+              id="job-input"
+              name="job_input"
+              rows="5"
+              required
+              maxlength="3000"
+              placeholder="e.g. Backend developer using Python and FastAPI, or paste a job description…"
+              aria-describedby="job-hint job-error"
+            ></textarea>
+            <p id="job-hint" class="hint">Up to 3000 characters.</p>
             <p id="job-error" class="error" hidden></p>
           </div>
 
           <div class="form-actions">
-            <button type="submit">Review my GitHub <span aria-hidden="true">→</span></button>
-            <p class="preview-note">Form preview · Review generation is coming soon.</p>
+            <button id="submit-btn" type="submit" class="btn-primary">
+              <span id="submit-spinner" class="spinner" aria-hidden="true" hidden></span>
+              <span id="submit-label">Review my GitHub</span>
+            </button>
+            <span class="action-hint">Usually takes 10–30 seconds.</span>
           </div>
-          <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+          <p id="form-status" class="visually-hidden" role="status" aria-live="polite"></p>
         </form>
+        <noscript>
+          <p class="noscript-note">JavaScript is required to submit from this page. You can still test <code>POST /review</code> at <a href="/docs">/docs</a>.</p>
+        </noscript>
       </section>
 
-      <section id="how-it-works" class="how-section" aria-labelledby="how-title">
-        <h2 id="how-title">A second pair of eyes, in three steps.</h2>
-        <div class="steps">
-          <article><span class="step-number">01</span><h3>Share your direction</h3><p>Add your profile and the role you're aiming for.</p></article>
-          <article><span class="step-number">02</span><h3>Find the strongest fit</h3><p>Your repositories are ranked for relevance and scored on their presentation.</p></article>
-          <article><span class="step-number">03</span><h3>Know what to improve</h3><p>Get feedback on selected projects, with practical next steps.</p></article>
+      <!-- Async feedback states (toggled by form.js) -->
+      <section id="loading-panel" class="card state-card" aria-live="polite" hidden>
+        <div class="loading-header">
+          <span class="spinner spinner-dark" aria-hidden="true"></span>
+          <div>
+            <h2 class="state-title">Reviewing <span id="loading-username">profile</span>…</h2>
+            <p class="state-text">Fetching repositories, extracting job skills, scoring structure, and reading top files. Please wait.</p>
+          </div>
+        </div>
+        <div class="skeleton-stack" aria-hidden="true">
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-row"></div>
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-line short"></div>
         </div>
       </section>
-      <aside class="sampling-note">A starting point for improvement. Reviews use a limited sample of repository content; check findings against your code.</aside>
+
+      <section id="error-panel" class="card state-card error-card" role="alert" hidden>
+        <h2 id="error-title" class="state-title">Could not complete the review</h2>
+        <p id="error-detail" class="state-text"></p>
+        <div class="state-actions">
+          <button id="retry-btn" type="button" class="btn-primary btn-compact">Try again</button>
+          <button id="edit-btn" type="button" class="btn-secondary btn-compact">Edit details</button>
+        </div>
+      </section>
+
+      <section id="empty-panel" class="card state-card empty-card" aria-live="polite" hidden>
+        <h2 id="empty-title" class="state-title">No eligible repositories found</h2>
+        <p id="empty-detail" class="state-text"></p>
+        <div class="state-actions">
+          <button id="empty-reset-btn" type="button" class="btn-secondary btn-compact">Try another username</button>
+        </div>
+      </section>
+
+      <!-- Results (populated safely via textContent in form.js) -->
+      <section id="results-panel" class="results-section" aria-labelledby="results-title" hidden>
+        <div class="results-header">
+          <div>
+            <h2 id="results-title" class="results-title">Review for <span id="results-username"></span></h2>
+            <p id="results-counts" class="results-counts"></p>
+          </div>
+          <button id="new-review-btn" type="button" class="btn-secondary btn-compact">New review</button>
+        </div>
+
+        <div id="keywords-block" class="keywords-block" hidden>
+          <h3 class="block-label">Extracted job skills</h3>
+          <ul id="keywords-list" class="chip-list"></ul>
+        </div>
+
+        <div id="reviews-list" class="reviews-list"></div>
+
+        <aside class="sampling-callout" aria-label="Review limitation">
+          <strong>Limited source sample:</strong> Each review inspects up to 3 source files (2,000 characters max per file), README headings/opening text, and recent commit metadata. It is not a whole-repository audit — verify findings against your code before acting on them.
+        </aside>
+      </section>
+
+      <!-- How it works -->
+      <section id="how-it-works" class="how-section" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <div class="steps">
+          <article class="step">
+            <span class="step-number">01</span>
+            <h3>Fetch &amp; match</h3>
+            <p>Reads pinned (or non-fork) repos, extracts job skills, and keeps the top 4 using TF-IDF similarity.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">02</span>
+            <h3>Score presentation</h3>
+            <p>Rates commit history, project structure, and README clarity on a 1–10 scale.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">03</span>
+            <h3>Review top repos</h3>
+            <p>Samples source code from up to 2 top projects and highlights red flags and top fixes.</p>
+          </article>
+        </div>
+      </section>
     </main>
 
-    <footer><span>RecruiterEye</span><span>Built for your next opportunity.</span></footer>
+    <footer class="site-footer">
+      <span>RecruiterEye</span>
+      <span>Sampled source review — always verify findings against the repo.</span>
+    </footer>
   </body>
 </html>

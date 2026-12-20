@@ -1,21 +1,26 @@
 from groq import Groq
-from backend.core.errors import ReviewError
 
-client = None
+from backend.core.errors import ReviewError
 
 CHEAP_MODEL = "openai/gpt-oss-20b"
 HEAVY_MODEL = "openai/gpt-oss-120b"
+REQUEST_TIMEOUT_SECONDS = 60
+
+client = None
 
 
 def ask_llm(prompt: str, model: str = CHEAP_MODEL, temperature: float = 0) -> str:
-    """Sends a prompt to Groq and returns the reply as plain text."""
+    """Sends a prompt to Groq and returns trimmed plain-text output."""
     global client
     if client is None:
+        # Import lazily so /health and tests work without a local .env file.
         from backend.core.config import GROQ_API_KEY
 
         if not GROQ_API_KEY:
             raise ReviewError("Groq is not configured on the server.", 503)
-        client = Groq(api_key=GROQ_API_KEY, timeout=60, max_retries=0)
+        # Fail fast (max_retries=0) rather than stalling an HTTP request.
+        client = Groq(api_key=GROQ_API_KEY, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0)
+
     response = client.chat.completions.create(
         model=model,
         messages=[{"role": "user", "content": prompt}],

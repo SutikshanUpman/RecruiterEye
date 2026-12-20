@@ -1,17 +1,21 @@
 import groq
 import requests
-from github import GithubException
 from fastapi import APIRouter, HTTPException
+from github import GithubException
 from pydantic import BaseModel, Field, field_validator
 
 from backend.agent.filter import filter_repos
 from backend.agent.keywords import get_keywords
 from backend.agent.reviewer import pick_top, review_repo
 from backend.agent.scorer import score_all
-from backend.github_api.fetch import fetch_profile
 from backend.core.errors import ReviewError
+from backend.github_api.fetch import fetch_profile
 
 router = APIRouter(tags=["reviews"])
+
+# Funnel caps keep free-tier LLM calls small and predictable.
+TOP_FILTERED_REPOS = 4
+TOP_REVIEWED_REPOS = 2
 
 
 class ReviewRequest(BaseModel):
@@ -50,6 +54,15 @@ class ReviewResponse(BaseModel):
     reviews: list[RepositoryReview]
 
 
+def _github_http_error(status: int | None, exc: Exception) -> HTTPException:
+    # Return safe, generic messages instead of exposing raw upstream error bodies.
+    if status == 404:
+        return HTTPException(404, "GitHub user or repository not found.")
+    if status in (403, 429):
+        return HTTPException(503, "GitHub access is unavailable or rate limited. Please try again later.")
+    return HTTPException(502, "GitHub could not complete the request.")
+
+
 @router.post("/review", response_model=ReviewResponse)
 def review_profile(request: ReviewRequest) -> ReviewResponse:
     """Rank and score relevant repositories, then deeply review up to two."""
@@ -64,28 +77,32 @@ def review_profile(request: ReviewRequest) -> ReviewResponse:
     except groq.APIError as exc:
         raise HTTPException(502, "Groq could not complete the review. Please try again.") from exc
     except GithubException as exc:
-        if exc.status == 404:
-            raise HTTPException(404, "GitHub user or repository not found.") from exc
-        if exc.status in (403, 429):
-            raise HTTPException(503, "GitHub access is unavailable or rate limited. Please try again later.") from exc
-        raise HTTPException(502, "GitHub could not complete the request.") from exc
+        raise _github_http_error(exc.status, exc) from exc
     except requests.RequestException as exc:
         status = exc.response.status_code if exc.response is not None else None
-        if status in (403, 429):
-            raise HTTPException(503, "GitHub access is unavailable or rate limited. Please try again later.") from exc
-        raise HTTPException(502, "GitHub could not complete the request.") from exc
+        raise _github_http_error(status, exc) from exc
 
 
 def run_review(request: ReviewRequest) -> ReviewResponse:
+    # 1. Fetch pinned repos (or fall back to non-fork public repos).
     repos = fetch_profile(request.username)
     if not repos:
+        # Avoid wasting LLM calls when there are no eligible repositories.
         return ReviewResponse(
-            username=request.username, keywords=[], repos_fetched=0,
-            repos_scored=0, reviews=[],
+            username=request.username,
+            keywords=[],
+            repos_fetched=0,
+            repos_scored=0,
+            reviews=[],
         )
+
+    # 2–4. Cheap funnel steps: extract keywords, rank with TF-IDF, score top 4.
     keywords = get_keywords(request.job_input)
-    scored = score_all(filter_repos(repos, keywords, top_n=4))
-    selected = pick_top(scored, n=2)
+    filtered = filter_repos(repos, keywords, top_n=TOP_FILTERED_REPOS)
+    scored = score_all(filtered)
+
+    # 5. Deeply review only the top 2 repositories with the heavier model.
+    selected = pick_top(scored, n=TOP_REVIEWED_REPOS)
     reviews = [
         RepositoryReview(
             name=repo["name"],
