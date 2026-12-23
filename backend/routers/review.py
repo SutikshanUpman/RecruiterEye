@@ -77,6 +77,8 @@ def review_profile(request: ReviewRequest) -> ReviewResponse:
         raise HTTPException(504, "An upstream service timed out. Please try again.") from exc
     except groq.RateLimitError as exc:
         raise HTTPException(503, "Groq rate limit reached. Please try again later.") from exc
+    except groq.AuthenticationError as exc:
+        raise HTTPException(503, "Groq authentication failed. Check the server's GROQ_API_KEY.") from exc
     except groq.APIError as exc:
         raise HTTPException(502, "Groq could not complete the review. Please try again.") from exc
     except GithubException as exc:

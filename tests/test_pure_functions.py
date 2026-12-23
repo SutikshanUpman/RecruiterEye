@@ -78,7 +78,36 @@ def test_pick_code_files_source_extensions_only(reviewer):
         "README.md", "styles.css", "data.json", "image.png",
     ]
 
-    assert reviewer.pick_code_files(paths, n=10) == paths[:6]
+    assert set(reviewer.pick_code_files(paths, n=10)) == set(paths[:6])
+
+
+def test_pick_code_files_avoids_false_positive_skips(reviewer):
+    paths = [
+        "backend/contest.py",
+        "src/latest.js",
+        "src/my_config_loader.py",
+        "tests/test_app.py",
+        "src/app.spec.ts",
+        "src/worker.test.js",
+        "app/eslint.config.js",
+        "app/next.config.ts",
+        "public/bootstrap.bundle.min.js",
+        "src/types.d.ts",
+        "setup.py",
+        "config.py",
+    ]
+
+    assert reviewer.pick_code_files(paths, n=10) == [
+        "backend/contest.py",
+        "src/latest.js",
+        "src/my_config_loader.py",
+    ]
+
+
+def test_pick_code_files_prefers_entry_points_on_ties(reviewer):
+    paths = ["src/utils.py", "src/main.py", "src/helpers.py", "src/routes.py"]
+
+    assert reviewer.pick_code_files(paths, n=2) == ["src/main.py", "src/routes.py"]
 
 
 def test_pick_top_uses_quality_and_relevance(reviewer):

@@ -9,7 +9,7 @@ Enter a GitHub username and a target role or job description. RecruiterEye picks
 ![Python 3.10](https://img.shields.io/badge/Python-3.10-1f1f1f?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-1f1f1f?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-History-5e5e5e?style=flat-square&logo=sqlite&logoColor=white)
-![pytest](https://img.shields.io/badge/pytest-62_passed-137333?style=flat-square)
+![pytest](https://img.shields.io/badge/pytest-68_passed-137333?style=flat-square)
 
 [Progress](#progress) · [How it works](#how-it-works) · [Quick start](#quick-start) · [API](#api) · [Tests](#tests)
 
@@ -24,9 +24,10 @@ Enter a GitHub username and a target role or job description. RecruiterEye picks
 | **Backend pipeline** (`POST /review`) | ✅ Done | 5-step funnel with validation and safe errors (`404` / `422` / `502` / `503` / `504`). |
 | **SQLite history** (`GET /reviews`) | ✅ Done | Saves non-empty reviews automatically using built-in `sqlite3`. |
 | **Minimal Web UI** (`/`) | ✅ Built | Pure-white, zero-blue UI with live form, states, and **Recent reviews** list. Manual desktop/mobile QA still pending. |
-| **Tests & live check** | ✅ Passing | **62/62** `pytest` tests + **13/13** JS UI checks + live GitHub/Groq/SQLite run (23 Dec 2026). |
-| **Docker** | ⏳ Pending check | `Dockerfile` and `.dockerignore` are ready; run `docker build` with Docker Desktop open. |
-| **Later (v2+)** | ⏸ Deferred | Review-accuracy evaluation, better source-file selection, `Next.js` + `Vitest`, LangGraph, RAG, chatbot, Razorpay. |
+| **Tests & live check** | ✅ Passing | **68/68** `pytest` tests + **13/13** JS UI checks + live GitHub/Groq/SQLite & file-picker checks (23 Dec 2026). |
+| **Repo fetch & file selection** | ✅ Done | Reuses PyGithub repo object once per repo; explicit test/config/minified skips, entry-point priority, truncation markers, and evidence-grounded prompt. |
+| **Docker** | ⏳ Pending check | `Dockerfile` and `.dockerignore` are ready; verify `docker build` once Docker Desktop's engine is healthy. |
+| **Later (v2+)** | ⏸ Deferred | Live review-accuracy eval suite, `Next.js` + `Vitest`, LangGraph, RAG, chatbot, Razorpay. |
 
 ---
 
@@ -162,9 +163,9 @@ curl.exe -X POST http://127.0.0.1:8000/review ^
 python -B -m pytest -q -p no:cacheprovider
 ```
 
-- **62 mocked `pytest` tests** pass (pure helpers, GitHub errors including `401`, full `/review` pipeline, SQLite history with isolated temp DB, web UI routes & zero-blue CSS). *(1 existing Starlette `TestClient` warning.)*
+- **68 mocked `pytest` tests** pass (pure helpers, explicit file picking, GitHub repo reuse, truncation markers & `401` errors, Groq `401` errors, full `/review` pipeline, evidence-grounded prompt, SQLite history with isolated temp DB, web UI routes & zero-blue CSS). *(1 existing Starlette `TestClient` warning.)*
 - **JS syntax & 13 controlled UI state checks** pass (`node --check backend/web/form.js`).
-- **Live check (23 Dec 2026):** real GitHub + Groq `POST /review` returned `200` (`6` fetched, `4` scored, `2` reviewed) and saved to SQLite.
+- **Live checks (23 Dec 2026):** real GitHub + Groq `POST /review` returned `200` (`6` fetched, `4` scored, `2` reviewed: `RecruiterEye 26/30`, `expenditure_tracker 20/30`), and saved review history verified via SQLite (`GET /reviews`).
 
 ---
 

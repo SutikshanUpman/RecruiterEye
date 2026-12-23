@@ -73,6 +73,7 @@ def test_invalid_input(monkeypatch, field, value):
     (requests.ConnectionError("secret"), 502),
     (groq.APITimeoutError(request=httpx.Request("POST", "https://example.com")), 504),
     (groq.APIConnectionError(request=httpx.Request("POST", "https://example.com")), 502),
+    (groq.AuthenticationError("secret", response=httpx.Response(401, request=httpx.Request("POST", "https://example.com")), body=None), 503),
     (groq.RateLimitError("secret", response=httpx.Response(429, request=httpx.Request("POST", "https://example.com")), body=None), 503),
 ])
 def test_upstream_errors_are_safe(monkeypatch, error, status):
@@ -113,6 +114,21 @@ def test_missing_code_is_not_presented_as_code(monkeypatch):
     monkeypatch.setattr(reviewer, "ask_llm", ask)
     reviewer.review_repo("example", repo(), "developer")
     assert "Code:\n(none)" in ask.call_args.args[0]
+
+
+def test_review_prompt_lists_sampled_files_and_uncertainty_rule(monkeypatch):
+    monkeypatch.setattr(reviewer, "get_file", Mock(return_value="def app(): pass"))
+    ask = Mock(return_value="Review")
+    monkeypatch.setattr(reviewer, "ask_llm", ask)
+    sample = {
+        **repo(),
+        "structure": ["backend/main.py", "backend/contest.py", "backend/other.py", "backend/extra.py"],
+    }
+    reviewer.review_repo("example", sample, "Backend developer")
+    prompt = ask.call_args.args[0]
+    assert "Sampled code files: backend/main.py, backend/contest.py, backend/other.py" in prompt
+    assert "Files (4 total, showing 4):" in prompt
+    assert "not visible in sampled files" in prompt
 
 
 def test_empty_vocabulary():

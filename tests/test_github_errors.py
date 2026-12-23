@@ -54,6 +54,7 @@ def test_missing_content_vs_service_failure(monkeypatch, function, method, args,
 
 
 def test_no_pins_falls_back_to_repositories(monkeypatch):
+    monkeypatch.setattr(fetch, "gh", Mock())
     monkeypatch.setattr(fetch, "get_pinned", Mock(return_value=[]))
     fallback = Mock(return_value=[{"name": "api", "url": "url"}])
     monkeypatch.setattr(fetch, "get_repos", fallback)
@@ -62,6 +63,34 @@ def test_no_pins_falls_back_to_repositories(monkeypatch):
     monkeypatch.setattr(fetch, "get_commits", Mock(return_value=[]))
     assert fetch.fetch_profile("example")[0]["readme"] == "README"
     fallback.assert_called_once_with("example")
+
+
+def test_fetch_profile_reuses_repo_object(monkeypatch):
+    gh = Mock()
+    repo_obj = gh.get_repo.return_value
+    monkeypatch.setattr(fetch, "gh", gh)
+    monkeypatch.setattr(fetch, "get_pinned", Mock(return_value=[{"name": "api", "url": "url"}]))
+    readme_mock = Mock(return_value="README")
+    structure_mock = Mock(return_value=["main.py"])
+    commits_mock = Mock(return_value=[])
+    monkeypatch.setattr(fetch, "get_readme", readme_mock)
+    monkeypatch.setattr(fetch, "get_structure", structure_mock)
+    monkeypatch.setattr(fetch, "get_commits", commits_mock)
+
+    fetch.fetch_profile("example")
+    gh.get_repo.assert_called_once_with("example/api")
+    assert readme_mock.call_args.kwargs["repo"] is repo_obj
+    assert structure_mock.call_args.kwargs["repo"] is repo_obj
+    assert commits_mock.call_args.kwargs["repo"] is repo_obj
+
+
+def test_get_file_marks_truncated_content(monkeypatch):
+    gh = Mock()
+    gh.get_repo.return_value.get_contents.return_value.decoded_content = b"abcdefghij"
+    monkeypatch.setattr(fetch, "gh", gh)
+
+    assert fetch.get_file("example", "repo", "main.py", limit=5) == "abcde\n... [truncated at 5 chars]"
+    assert fetch.get_file("example", "repo", "main.py", limit=10) == "abcdefghij"
 
 
 def test_missing_configuration(monkeypatch):

@@ -83,9 +83,14 @@ def get_pinned(username: str) -> list[dict]:
         raise ReviewError("GitHub returned an invalid profile response.") from exc
 
 
-def get_readme(username: str, repo_name: str) -> str:
+def _resolve_repo(username: str, repo_name: str, repo=None):
+    """Uses an already-fetched PyGithub repo object when available."""
+    return repo if repo is not None else get_github().get_repo(f"{username}/{repo_name}")
+
+
+def get_readme(username: str, repo_name: str, repo=None) -> str:
     """Returns the README text of a repo, or "" if missing or non-UTF-8."""
-    repo = get_github().get_repo(f"{username}/{repo_name}")
+    repo = _resolve_repo(username, repo_name, repo)
     try:
         return repo.get_readme().decoded_content.decode("utf-8")
     except GithubException as exc:
@@ -96,9 +101,9 @@ def get_readme(username: str, repo_name: str) -> str:
         return ""
 
 
-def get_structure(username: str, repo_name: str) -> list[str]:
+def get_structure(username: str, repo_name: str, repo=None) -> list[str]:
     """Returns all file (blob) paths in a repo, or [] if the repo is empty."""
-    repo = get_github().get_repo(f"{username}/{repo_name}")
+    repo = _resolve_repo(username, repo_name, repo)
     try:
         tree = repo.get_git_tree(repo.default_branch, recursive=True)
         return [item.path for item in tree.tree if item.type == "blob"]
@@ -109,9 +114,9 @@ def get_structure(username: str, repo_name: str) -> list[str]:
         raise
 
 
-def get_commits(username: str, repo_name: str, limit: int = DEFAULT_COMMIT_LIMIT) -> list[dict]:
+def get_commits(username: str, repo_name: str, limit: int = DEFAULT_COMMIT_LIMIT, repo=None) -> list[dict]:
     """Returns up to `limit` latest commits as [{"message", "date"}]."""
-    repo = get_github().get_repo(f"{username}/{repo_name}")
+    repo = _resolve_repo(username, repo_name, repo)
     try:
         return [
             {
@@ -126,11 +131,14 @@ def get_commits(username: str, repo_name: str, limit: int = DEFAULT_COMMIT_LIMIT
         raise
 
 
-def get_file(username: str, repo_name: str, path: str, limit: int = DEFAULT_FILE_CHAR_LIMIT) -> str:
-    """Returns the first `limit` characters of a file, or "" if unreadable."""
-    repo = get_github().get_repo(f"{username}/{repo_name}")
+def get_file(username: str, repo_name: str, path: str, limit: int = DEFAULT_FILE_CHAR_LIMIT, repo=None) -> str:
+    """Returns up to `limit` characters of a file (marked if truncated), or "" if unreadable."""
+    repo = _resolve_repo(username, repo_name, repo)
     try:
-        return repo.get_contents(path).decoded_content.decode("utf-8")[:limit]
+        text = repo.get_contents(path).decoded_content.decode("utf-8")
+        if len(text) > limit:
+            return f"{text[:limit]}\n... [truncated at {limit} chars]"
+        return text
     except GithubException as exc:
         if exc.status == 404:
             return ""
@@ -143,9 +151,11 @@ def fetch_profile(username: str) -> list[dict]:
     """Fetches pinned repos (or non-fork repos if none are pinned) with metadata."""
     repos = get_pinned(username) or get_repos(username)
     for repo in repos:
-        repo["readme"] = get_readme(username, repo["name"])
-        repo["structure"] = get_structure(username, repo["name"])
-        repo["commits"] = get_commits(username, repo["name"])
+        # Fetch the repo object once per repository to avoid redundant API calls.
+        repo_obj = get_github().get_repo(f"{username}/{repo['name']}")
+        repo["readme"] = get_readme(username, repo["name"], repo=repo_obj)
+        repo["structure"] = get_structure(username, repo["name"], repo=repo_obj)
+        repo["commits"] = get_commits(username, repo["name"], repo=repo_obj)
     return repos
 
 

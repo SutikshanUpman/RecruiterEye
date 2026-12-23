@@ -1,9 +1,13 @@
+from pathlib import PurePosixPath
+
 from backend.agent.llm import HEAVY_MODEL, ask_llm
 from backend.agent.scorer import clean_structure, summarize_commits
 from backend.github_api.fetch import get_file
 
 CODE_EXT = (".py", ".js", ".ts", ".java", ".cpp", ".go")
-SKIP = ("test", "__init__", "setup", "config")
+SKIP_DIRS = {"test", "tests", "__tests__"}
+SKIP_NAMES = {"__init__.py", "setup.py", "conftest.py", "config.py", "settings.py"}
+ENTRY_STEMS = {"main", "app", "server", "index", "api", "routes", "review", "cli"}
 
 # Selection balances repo quality (60%) and normalized job relevance (40%).
 QUALITY_WEIGHT = 0.6
@@ -26,15 +30,28 @@ def pick_top(repos: list[dict], n: int = 2) -> list[dict]:
     return sorted(repos, key=combined_score, reverse=True)[:n]
 
 
+def _is_reviewable_file(path: str) -> bool:
+    """Keeps source files while skipping explicit test and boilerplate paths."""
+    file_path = PurePosixPath(path)
+    if file_path.suffix not in CODE_EXT:
+        return False
+    if any(folder.lower() in SKIP_DIRS for folder in file_path.parts[:-1]):
+        return False
+    name = file_path.name.lower()
+    if name in SKIP_NAMES:
+        return False
+    # Check naming patterns explicitly so words like "contest.py" are not skipped.
+    if any(pattern in name for pattern in (".test.", ".spec.", ".config.", ".min.")):
+        return False
+    if name.startswith("test_") or name.endswith(("_test.py", ".d.ts")):
+        return False
+    return True
+
+
 def pick_code_files(paths: list[str], n: int = 3) -> list[str]:
-    """Picks up to n shallow source files, skipping tests and boilerplate."""
-    candidates = [
-        path
-        for path in paths
-        if path.endswith(CODE_EXT) and not any(word in path.lower() for word in SKIP)
-    ]
-    # Prefer shallower paths because entry points usually live near the root.
-    candidates.sort(key=lambda path: path.count("/"))
+    """Picks up to n shallow source files, preferring common entry points on ties."""
+    candidates = [path for path in paths if _is_reviewable_file(path)]
+    candidates.sort(key=lambda path: (path.count("/"), 0 if PurePosixPath(path).stem.lower() in ENTRY_STEMS else 1))
     return candidates[:n]
 
 
@@ -44,14 +61,17 @@ def readme_headings(readme: str) -> list[str]:
 
 
 def review_repo(username: str, repo: dict, job_input: str) -> str:
-    """Asks the heavy LLM for a concise recruiter-style review of one repo."""
+    """Asks the heavy LLM for a concise, evidence-aware review of one repo."""
     # Fetch only non-empty snippets so blank files are never sent as code.
+    sampled_paths = []
     snippets = []
     for path in pick_code_files(repo["structure"]):
         content = get_file(username, repo["name"], path)
         if content.strip():
+            sampled_paths.append(path)
             snippets.append(f"--- {path} ---\n{content}")
     code = "\n\n".join(snippets)
+    visible_files = clean_structure(repo["structure"])
 
     prompt = (
         "You are a senior technical recruiter reviewing a candidate's GitHub repo "
@@ -60,16 +80,20 @@ def review_repo(username: str, repo: dict, job_input: str) -> str:
         "1. What a recruiter would notice first\n"
         "2. Red flags\n"
         "3. Top 3 fixes, most important first\n"
-        "Only call something missing if it is absent from the data below. "
-        "The README text is cut short, so use its section list to judge it. "
-        "If unsure, say it is not visible. "
-        "Comment on the code quality if code is shown. "
+        "Ground every claim in the data below. "
+        "Only a small sample of source files and the start of the README are shown. "
+        "Use the README section list to judge what sections exist, and do not claim "
+        "validation, tests, or docs are missing when the relevant file was not sampled — "
+        "say 'not visible in sampled files' instead. "
+        "Do not treat files marked '[truncated ...]' as incomplete code. "
+        "Comment on code quality if code is shown. "
         "If no code is shown, say the review is based on README and structure only.\n\n"
         f"Job description or role: {job_input[:MAX_JOB_INPUT_CHARS]}\n\n"
         f"Repo: {repo['name']}\n"
         f"Scores (1-10): {repo.get('scores', {})}\n"
         f"Commits: {summarize_commits(repo['commits'])}\n"
-        f"Files: {', '.join(clean_structure(repo['structure']))}\n"
+        f"Files ({len(repo['structure'])} total, showing {len(visible_files)}): {', '.join(visible_files)}\n"
+        f"Sampled code files: {', '.join(sampled_paths) or '(none)'}\n"
         f"README section titles: {readme_headings(repo['readme'])}\n"
         f"README start (first {MAX_README_PREVIEW_CHARS} chars): {repo['readme'][:MAX_README_PREVIEW_CHARS]}\n\n"
         f"Code:\n{code or '(none)'}"
