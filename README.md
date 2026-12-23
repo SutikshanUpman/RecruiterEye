@@ -88,6 +88,7 @@ recruitereye/
 ├── tests/               # Mocked unit, API, history, and web UI tests
 ├── .github/workflows/   # CI tests + Docker publish to GHCR
 ├── Dockerfile
+├── render.yaml          # One-click Render Docker Blueprint
 ├── .dockerignore
 ├── .env.example
 └── requirements.txt
@@ -126,14 +127,17 @@ docker build -t recruitereye .
 docker run --rm --env-file .env -v recruitereye-data:/app/backend/data -p 8000:8000 recruitereye
 ```
 
-### Deploy a live URL (Render / Railway / Fly.io)
+### Deploy a live URL (Render — recommended)
 
 GitHub Pages only serves static files, so it cannot run Python/FastAPI or keep API keys private. GitHub Actions automatically runs tests and publishes the Docker image to GitHub Container Registry (`ghcr.io/sutikshanupman/recruitereye:latest`) on every push to `main`.
 
-To get a public live URL (for example on **Render** or **Railway**):
-1. Connect `SutikshanUpman/RecruiterEye` and deploy from `Dockerfile`.
-2. Set `GITHUB_TOKEN` and `GROQ_API_KEY` as environment variables in the host dashboard (do not commit `.env`).
-3. Optionally attach a persistent volume at `/app/backend/data` if you want saved SQLite reviews to survive restarts.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/SutikshanUpman/RecruiterEye)
+
+1. Click **Deploy to Render** (uses [`render.yaml`](render.yaml) and [`Dockerfile`](Dockerfile)).
+2. Paste your `GITHUB_TOKEN` and `GROQ_API_KEY` when Render prompts for them (never commit `.env`).
+3. Wait for the first build to pass `/health`, then open your `https://recruitereye.onrender.com` URL.
+
+*(On Render's free tier, the service sleeps when idle and SQLite history resets on redeploys/restarts. Upgrade with a persistent disk mounted at `/app/backend/data` if you want saved reviews kept permanently.)*
 
 ---
 

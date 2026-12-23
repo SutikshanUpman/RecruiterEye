@@ -1,0 +1,14 @@
+# Render Blueprint for one-click Docker deployment (free tier).
+# API keys are marked sync: false so Render prompts you for them privately.
+services:
+  - type: web
+    name: recruitereye
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
