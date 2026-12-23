@@ -9,7 +9,7 @@ SKIP_DIRS = {"test", "tests", "__tests__"}
 SKIP_NAMES = {"__init__.py", "setup.py", "conftest.py", "config.py", "settings.py"}
 ENTRY_STEMS = {"main", "app", "server", "index", "api", "routes", "review", "cli"}
 
-# Selection balances repo quality (60%) and normalized job relevance (40%).
+# Repo selection mein 60% quality score aur 40% normalized job relevance lagta hai.
 QUALITY_WEIGHT = 0.6
 RELEVANCE_WEIGHT = 0.4
 MAX_TOTAL_SCORE = 30
@@ -40,7 +40,7 @@ def _is_reviewable_file(path: str) -> bool:
     name = file_path.name.lower()
     if name in SKIP_NAMES:
         return False
-    # Check naming patterns explicitly so words like "contest.py" are not skipped.
+    # Naming patterns explicitly check karte hain taaki "contest.py" jaisi real file skip na ho.
     if any(pattern in name for pattern in (".test.", ".spec.", ".config.", ".min.")):
         return False
     if name.startswith("test_") or name.endswith(("_test.py", ".d.ts")):
@@ -62,7 +62,7 @@ def readme_headings(readme: str) -> list[str]:
 
 def review_repo(username: str, repo: dict, job_input: str) -> str:
     """Asks the heavy LLM for a concise, evidence-aware review of one repo."""
-    # Fetch only non-empty snippets so blank files are never sent as code.
+    # Sirf non-empty snippets bhejo taaki blank file ko code samajh ke prompt mein na daalein.
     sampled_paths = []
     snippets = []
     for path in pick_code_files(repo["structure"]):

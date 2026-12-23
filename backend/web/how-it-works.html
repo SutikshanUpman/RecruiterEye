@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore how RecruiterEye filters repositories, splits work across two models, and stays on the free tier.">
+    <title>How it works — RecruiterEye</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/common.js" defer></script>
+    <script src="/static/how.js" defer></script>
+  </head>
+  <body>
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="RecruiterEye home">
+        <span class="brand-mark" aria-hidden="true">r</span>
+        <span>RecruiterEye</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a class="nav-pill" href="/">Review</a>
+        <a class="nav-pill active" href="/how-it-works" aria-current="page">How it works</a>
+        <a class="nav-pill" href="/history">History</a>
+      </nav>
+    </header>
+
+    <main id="main" class="page">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span><span>Interactive pipeline explorer</span></div>
+        <h1 id="page-title">Cheap steps first. <span class="serif-accent">Strong model last.</span></h1>
+        <p class="intro">Click each stage to see how a GitHub profile narrows down to 2 focused reviews — and compare cost against dumping everything into one big model.</p>
+      </section>
+
+      <!-- Interactive 5-stage pipeline explorer -->
+      <section aria-labelledby="stages-heading">
+        <h2 id="stages-heading" class="section-heading">Explore the 5 stages</h2>
+        <p class="section-sub">Select any stage to inspect its module, cap, and exact behavior.</p>
+
+        <div id="stage-tabs" class="stage-tabs" role="tablist" aria-label="Pipeline stages">
+          <button type="button" class="stage-tab active" role="tab" aria-selected="true" data-stage="0">
+            <span class="tab-num">01</span><span class="tab-name">Fetch</span>
+          </button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="1">
+            <span class="tab-num">02</span><span class="tab-name">Keywords</span>
+          </button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="2">
+            <span class="tab-num">03</span><span class="tab-name">TF-IDF</span>
+          </button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="3">
+            <span class="tab-num">04</span><span class="tab-name">Score</span>
+          </button>
+          <button type="button" class="stage-tab" role="tab" aria-selected="false" data-stage="4">
+            <span class="tab-num">05</span><span class="tab-name">Review</span>
+          </button>
+        </div>
+
+        <article id="stage-detail" class="card card-framed" role="tabpanel" aria-live="polite">
+          <h3 id="stage-title" class="state-title">01 · Fetch GitHub Profile</h3>
+          <div id="stage-meta" class="stage-detail-meta"></div>
+          <p id="stage-desc" class="state-text"></p>
+        </article>
+      </section>
+
+      <!-- Interactive 2-model vs single big model calculator -->
+      <section class="card card-framed lab-card reveal" aria-labelledby="lab-title">
+        <h2 id="lab-title" class="state-title">Cost &amp; token lab (measured on 6 real pinned repos)</h2>
+        <p class="state-text">Drag the slider to compare paid-tier cost using Groq's published rates. On the free tier, all runs cost ₹0 as long as each call fits 8,000 TPM.</p>
+
+        <div class="slider-row">
+          <label for="runs-slider" class="preset-label" style="margin: 0;">Scale</label>
+          <input id="runs-slider" type="range" min="100" max="10000" step="100" value="1000">
+          <span id="runs-readout" class="slider-readout">1,000 runs</span>
+        </div>
+
+        <div class="compare-bars">
+          <div>
+            <div class="compare-item-top">
+              <span><strong>Our funnel</strong> (TF-IDF + 20b + 120b · max 2,927 tok/call)</span>
+              <strong id="cost-ours">$3.55</strong>
+            </div>
+            <div class="compare-track"><div id="bar-ours" class="compare-fill ours" style="width: 43%;"></div></div>
+          </div>
+
+          <div>
+            <div class="compare-item-top">
+              <span><strong>Same funnel, 120b only</strong> (+29% cost, slower cheap steps)</span>
+              <strong id="cost-single">$4.58</strong>
+            </div>
+            <div class="compare-track"><div id="bar-single" class="compare-fill single" style="width: 55.5%;"></div></div>
+          </div>
+
+          <div>
+            <div class="compare-item-top">
+              <span><strong>Raw 6 repos → 120b</strong> (metadata only, ~21.9k tok — 2.7× over 8k TPM)</span>
+              <strong id="cost-raw">$8.25+</strong>
+            </div>
+            <div class="compare-track"><div id="bar-raw" class="compare-fill raw" style="width: 100%;"></div></div>
+          </div>
+        </div>
+
+        <p id="lab-savings" class="lab-note"></p>
+      </section>
+
+      <!-- FAQ accordions -->
+      <section class="reveal" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="section-heading">Common questions</h2>
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Why doesn't the review read my entire repository?</summary>
+            <p>Groq's free tier allows 8,000 tokens per minute per model. Sampling up to 3 representative source files (2,000 chars each, tagged <code>[truncated]</code> when cut) keeps every call under 3,000 tokens so the app stays ₹0.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Are my GitHub or Groq credentials ever exposed to users?</summary>
+            <p>No. Both keys stay server-side in environment variables (encrypted on Render, never sent to the browser). Production uses a fine-grained read-only GitHub token limited to public repositories.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Why did the app wake up slowly?</summary>
+            <p>It runs on Render's free tier, which puts idle containers to sleep. The first visit takes ~30–60 seconds to wake up, and saved SQLite history resets on container restart.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How does RecruiterEye prevent fake or broken LLM scores?</summary>
+            <p>Every score response is strictly validated as exact JSON with keys <code>commit_history</code>, <code>structure</code>, and <code>readme</code>, and checked with <code>type(v) is int</code> (rejecting booleans like <code>true</code>) inside 1–10.</p>
+          </details>
+        </div>
+      </section>
+
+      <div style="text-align: center; margin-top: 34px;" class="reveal">
+        <a class="btn-link btn-primary" href="/">Run a review now <span class="btn-arrow" aria-hidden="true">→</span></a>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>RecruiterEye · Architecture &amp; cost transparency</span>
+      <div class="footer-links">
+        <a href="/">Review</a>
+        <a href="/history">History</a>
+        <a href="/docs">API docs</a>
+      </div>
+    </footer>
+  </body>
+</html>

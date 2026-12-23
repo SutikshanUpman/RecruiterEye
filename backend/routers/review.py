@@ -14,7 +14,7 @@ from backend.github_api.fetch import fetch_profile
 
 router = APIRouter(tags=["reviews"])
 
-# Funnel caps keep free-tier LLM calls small and predictable.
+# Funnel limits: pehle cheap model aur TF-IDF, big model sirf top 2 repos pe.
 TOP_FILTERED_REPOS = 4
 TOP_REVIEWED_REPOS = 2
 
@@ -56,7 +56,7 @@ class ReviewResponse(BaseModel):
 
 
 def _github_http_error(status: int | None, exc: Exception) -> HTTPException:
-    # Return safe, generic messages instead of exposing raw upstream error bodies.
+    # Raw GitHub error text user ko nahi dikhana, sirf safe aur clear HTTP message dena hai.
     if status == 401:
         return HTTPException(503, "GitHub authentication failed. Check the server's GITHUB_TOKEN.")
     if status == 404:
@@ -89,10 +89,10 @@ def review_profile(request: ReviewRequest) -> ReviewResponse:
 
 
 def run_review(request: ReviewRequest) -> ReviewResponse:
-    # 1. Fetch pinned repos (or fall back to non-fork public repos).
+    # 1. Pinned repos lao; agar pinned nahi hain to non-fork public repos lao.
     repos = fetch_profile(request.username)
     if not repos:
-        # Avoid wasting LLM calls when there are no eligible repositories.
+        # Koi repo hi nahi mila to faltu LLM call karke quota waste mat karo.
         return ReviewResponse(
             username=request.username,
             keywords=[],
@@ -101,12 +101,12 @@ def run_review(request: ReviewRequest) -> ReviewResponse:
             reviews=[],
         )
 
-    # 2–4. Cheap funnel steps: extract keywords, rank with TF-IDF, score top 4.
+    # 2–4. Cheap funnel: 20b se keywords, TF-IDF se top 4, phir 20b se scoring.
     keywords = get_keywords(request.job_input)
     filtered = filter_repos(repos, keywords, top_n=TOP_FILTERED_REPOS)
     scored = score_all(filtered)
 
-    # 5. Deeply review only the top 2 repositories with the heavier model.
+    # 5. Expensive step: sirf top 2 repos pe 120b model se deep review.
     selected = pick_top(scored, n=TOP_REVIEWED_REPOS)
     reviews = [
         RepositoryReview(

@@ -40,14 +40,14 @@ def score_repo(repo: dict) -> dict[str, int]:
     )
     reply = ask_llm(prompt)
 
-    # Slice the JSON object bounds in case the model adds extra text or fences.
+    # Model kabhi extra text ya ```json fences laga deta hai, isliye { se } tak slice karte hain.
     start, end = reply.find("{"), reply.rfind("}") + 1
     try:
         scores = json.loads(reply[start:end])
     except json.JSONDecodeError as exc:
         raise ReviewError("The model returned invalid repository scores. Please try again.") from exc
 
-    # Use `type(v) is not int` so booleans (which subclass int in Python) are rejected.
+    # Python mein bool bhi int ka subclass hai (True == 1), isliye `type(v) is not int` zaroori hai.
     if (
         not isinstance(scores, dict)
         or set(scores) != EXPECTED_SCORE_KEYS

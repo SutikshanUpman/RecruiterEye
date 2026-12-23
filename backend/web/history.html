@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Browse and reload saved RecruiterEye reviews from SQLite without extra API calls.">
+    <title>History — RecruiterEye</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/common.js" defer></script>
+    <script src="/static/history.js" defer></script>
+  </head>
+  <body>
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="RecruiterEye home">
+        <span class="brand-mark" aria-hidden="true">r</span>
+        <span>RecruiterEye</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a class="nav-pill" href="/">Review</a>
+        <a class="nav-pill" href="/how-it-works">How it works</a>
+        <a class="nav-pill active" href="/history" aria-current="page">History</a>
+      </nav>
+    </header>
+
+    <main id="main" class="page">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span><span>SQLite local archive</span></div>
+        <h1 id="page-title">Recent <span class="serif-accent">reviews.</span></h1>
+        <p class="intro">Reopen past reviews instantly with zero GitHub or Groq calls, or jump back to re-run any profile.</p>
+      </section>
+
+      <!-- Animated archive summary stats -->
+      <section class="stats-strip" aria-label="Archive summary">
+        <div class="stat-tile">
+          <div id="stat-runs" class="stat-num">0</div>
+          <div class="stat-label">Saved runs</div>
+        </div>
+        <div class="stat-tile">
+          <div id="stat-profiles" class="stat-num">0</div>
+          <div class="stat-label">Unique profiles</div>
+        </div>
+        <div class="stat-tile">
+          <div id="stat-repos" class="stat-num">0</div>
+          <div class="stat-label">Repo reviews</div>
+        </div>
+      </section>
+
+      <!-- Search + archive list -->
+      <section class="card card-framed" aria-labelledby="archive-heading">
+        <h2 id="archive-heading" class="visually-hidden">Saved reviews list</h2>
+        <div class="history-toolbar">
+          <label for="history-search" class="visually-hidden">Filter saved reviews</label>
+          <input id="history-search" type="search" placeholder="Search by GitHub username or job role…">
+        </div>
+
+        <ul id="history-list" class="history-list"></ul>
+
+        <div id="history-empty" class="state-text" style="text-align: center; padding: 24px 8px;" hidden>
+          <p id="history-empty-msg" style="margin: 0 0 14px;">No saved reviews yet. Run your first review to see it here.</p>
+          <a class="btn-link btn-primary btn-compact" href="/">Start a review <span class="btn-arrow" aria-hidden="true">→</span></a>
+        </div>
+      </section>
+
+      <!-- Selected saved review viewer -->
+      <section id="viewer-panel" class="results-section" aria-labelledby="viewer-title" hidden>
+        <div class="results-header">
+          <div>
+            <h2 id="viewer-title" class="results-title">Saved review for <span id="viewer-username"></span></h2>
+            <p id="viewer-counts" class="results-counts"></p>
+          </div>
+          <div class="results-actions">
+            <a id="rerun-link" class="btn-link btn-primary btn-compact" href="/">Re-run <span class="btn-arrow" aria-hidden="true">→</span></a>
+            <button id="close-viewer-btn" type="button" class="btn-secondary btn-compact">Close</button>
+          </div>
+        </div>
+
+        <div id="viewer-keywords-block" class="keywords-block" hidden>
+          <h3 class="block-label">Extracted skills — click one to highlight mentions</h3>
+          <ul id="viewer-keywords-list" class="chip-list"></ul>
+        </div>
+
+        <div id="viewer-reviews-list" class="reviews-list"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>RecruiterEye · Saved history resets when free Render restarts</span>
+      <div class="footer-links">
+        <a href="/">Review</a>
+        <a href="/how-it-works">How it works</a>
+        <a href="/docs">API docs</a>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -4,35 +4,86 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="See your GitHub the way a recruiter does. Review your projects against your next role.">
-    <title>RecruiterEye — GitHub portfolio review</title>
+    <title>RecruiterEye — Review Workspace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles.css">
+    <script src="/static/common.js" defer></script>
     <script src="/static/form.js" defer></script>
+    <script src="/static/game.js" defer></script>
   </head>
   <body>
+    <div class="grain-overlay" aria-hidden="true"></div>
+    <!-- Subtle desktop-only ambient floaters (mouse parallax via common.js) -->
+    <div class="floaters-layer" aria-hidden="true">
+      <div class="floater floater-1" data-depth="18">
+        <span class="floater-label">Commits</span>
+        <span class="floater-val">9 / 10</span>
+      </div>
+      <div class="floater floater-2" data-depth="12">
+        <span class="floater-label">TF-IDF</span>
+        <span class="floater-val">top 4</span>
+      </div>
+      <div class="floater floater-3" data-depth="20">
+        <span class="floater-label">Saved</span>
+        <span class="floater-val">22.5%</span>
+      </div>
+      <div class="floater floater-4" data-depth="14">
+        <span class="floater-label">Sample</span>
+        <span class="floater-val">3 × 2k</span>
+      </div>
+    </div>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Top bar -->
+    <!-- Shared top navigation -->
     <header class="site-header">
       <a class="brand" href="/" aria-label="RecruiterEye home">
-        <span class="brand-mark" aria-hidden="true">r.</span>
-        <span class="brand-name">RecruiterEye</span>
+        <span class="brand-mark" aria-hidden="true">r</span>
+        <span>RecruiterEye</span>
       </a>
       <nav class="header-nav" aria-label="Primary">
-        <a class="header-link" href="#how-it-works">How it works</a>
-        <a class="header-link" href="/docs">API docs</a>
+        <a class="nav-pill active" href="/" aria-current="page">Review</a>
+        <a class="nav-pill" href="/how-it-works">How it works</a>
+        <a class="nav-pill" href="/history">History</a>
       </nav>
     </header>
 
     <main id="main" class="page">
-      <!-- Intro -->
+      <!-- Editorial hero with subtle rotating wireframe filler -->
       <section class="hero" aria-labelledby="page-title">
-        <h1 id="page-title">See your GitHub through a recruiter's eyes.</h1>
-        <p class="intro">Enter a username and target role. RecruiterEye picks your most relevant repos, scores them, and highlights what to fix.</p>
+        <svg class="hero-orbit" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+          <circle cx="200" cy="200" r="176" stroke="#d4d2cb" stroke-dasharray="4 6"/>
+          <circle cx="200" cy="200" r="132" stroke="#e5e4df"/>
+          <line x1="200" y1="10" x2="200" y2="390" stroke="#ecebe6"/>
+          <line x1="10" y1="200" x2="390" y2="200" stroke="#ecebe6"/>
+          <circle cx="200" cy="24" r="3" fill="#b8b6af"/>
+          <circle cx="332" cy="200" r="3" fill="#b8b6af"/>
+          <circle cx="68" cy="200" r="2.5" fill="#d4d2cb"/>
+        </svg>
+        <div class="eyebrow"><span class="live-dot" aria-hidden="true"></span><span>₹0 free tier · 2-model funnel</span></div>
+        <h1 id="page-title">See your GitHub through a <span class="serif-accent">recruiter's eyes.</span></h1>
+        <p class="intro">Pick your most relevant repositories, score commits and structure, and get blunt fixes tailored to the role you want.</p>
       </section>
 
-      <!-- Input form -->
-      <section class="card form-card" aria-labelledby="form-title">
+      <!-- Ticker marquee filler -->
+      <div class="marquee-wrap" aria-hidden="true">
+        <div class="marquee-track">
+          <span>GitHub GraphQL</span><span>TF-IDF Ranking</span><span>gpt-oss-20b</span><span>gpt-oss-120b</span><span>FastAPI</span><span>SQLite History</span><span>Zero Secrets Exposed</span>
+          <span>GitHub GraphQL</span><span>TF-IDF Ranking</span><span>gpt-oss-20b</span><span>gpt-oss-120b</span><span>FastAPI</span><span>SQLite History</span><span>Zero Secrets Exposed</span>
+        </div>
+      </div>
+
+      <!-- Review workspace card -->
+      <section class="card card-framed form-card" aria-labelledby="form-title">
         <h2 id="form-title" class="visually-hidden">Run a GitHub review</h2>
+
+        <div class="preset-row" aria-label="Quick examples">
+          <span class="preset-label">Try example</span>
+          <button type="button" class="preset-chip" data-user="SutikshanUpman" data-job="Backend developer using Python and FastAPI">SutikshanUpman · Python</button>
+          <button type="button" class="preset-chip" data-user="octocat" data-job="Full-stack developer working with JavaScript and REST APIs">octocat · Full-stack</button>
+        </div>
+
         <form id="review-form" novalidate>
           <div class="field">
             <label for="username">GitHub username <span class="required">required</span></label>
@@ -49,7 +100,7 @@
               spellcheck="false"
               aria-describedby="username-hint username-error"
             >
-            <p id="username-hint" class="hint">Username only — leave out the github.com link.</p>
+            <p id="username-hint" class="hint">Handle only — leave out the github.com URL.</p>
             <p id="username-error" class="error" hidden></p>
           </div>
 
@@ -61,12 +112,13 @@
             <textarea
               id="job-input"
               name="job_input"
-              rows="5"
+              rows="4"
               required
               maxlength="3000"
-              placeholder="e.g. Backend developer using Python and FastAPI, or paste a job description…"
+              placeholder="e.g. Backend developer using Python and FastAPI, or paste a full job description…"
               aria-describedby="job-hint job-error"
             ></textarea>
+            <div class="char-track" aria-hidden="true"><div id="char-fill" class="char-fill"></div></div>
             <p id="job-hint" class="hint">Up to 3000 characters.</p>
             <p id="job-error" class="error" hidden></p>
           </div>
@@ -75,33 +127,36 @@
             <button id="submit-btn" type="submit" class="btn-primary">
               <span id="submit-spinner" class="spinner" aria-hidden="true" hidden></span>
               <span id="submit-label">Review my GitHub</span>
+              <span id="submit-arrow" class="btn-arrow" aria-hidden="true">→</span>
             </button>
-            <span class="action-hint">Usually takes 10–30 seconds.</span>
+            <span class="action-hint">Usually 10–30 seconds · saved automatically.</span>
           </div>
           <p id="form-status" class="visually-hidden" role="status" aria-live="polite"></p>
         </form>
         <noscript>
-          <p class="noscript-note">JavaScript is required to submit from this page. You can still test <code>POST /review</code> at <a href="/docs">/docs</a>.</p>
+          <p class="noscript-note">JavaScript is required for interactive reviews. You can test <code>POST /review</code> directly at <a href="/docs">/docs</a>.</p>
         </noscript>
       </section>
 
-      <!-- Async feedback states (toggled by form.js) -->
-      <section id="loading-panel" class="card state-card" aria-live="polite" hidden>
+      <!-- Animated 5-stage loading panel -->
+      <section id="loading-panel" class="card card-framed state-card" aria-live="polite" hidden>
         <div class="loading-header">
           <span class="spinner spinner-dark" aria-hidden="true"></span>
           <div>
             <h2 class="state-title">Reviewing <span id="loading-username">profile</span>…</h2>
-            <p class="state-text">Fetching repositories, extracting job skills, scoring structure, and reading top files. Please wait.</p>
+            <p class="state-text">Running the 5-step funnel on public repositories. Hang tight.</p>
           </div>
         </div>
-        <div class="skeleton-stack" aria-hidden="true">
-          <div class="skeleton skeleton-title"></div>
-          <div class="skeleton skeleton-row"></div>
-          <div class="skeleton skeleton-line"></div>
-          <div class="skeleton skeleton-line short"></div>
-        </div>
+        <ol id="pipeline-stepper" class="pipeline-stepper" aria-label="Pipeline progress">
+          <li class="pipe-step" data-stage="0"><span class="step-idx">01</span>Fetch</li>
+          <li class="pipe-step" data-stage="1"><span class="step-idx">02</span>Skills</li>
+          <li class="pipe-step" data-stage="2"><span class="step-idx">03</span>TF-IDF</li>
+          <li class="pipe-step" data-stage="3"><span class="step-idx">04</span>Score</li>
+          <li class="pipe-step" data-stage="4"><span class="step-idx">05</span>Review</li>
+        </ol>
       </section>
 
+      <!-- Error state -->
       <section id="error-panel" class="card state-card error-card" role="alert" hidden>
         <h2 id="error-title" class="state-title">Could not complete the review</h2>
         <p id="error-detail" class="state-text"></p>
@@ -111,6 +166,7 @@
         </div>
       </section>
 
+      <!-- Empty state -->
       <section id="empty-panel" class="card state-card empty-card" aria-live="polite" hidden>
         <h2 id="empty-title" class="state-title">No eligible repositories found</h2>
         <p id="empty-detail" class="state-text"></p>
@@ -119,60 +175,82 @@
         </div>
       </section>
 
-      <!-- Results (populated safely via textContent in form.js) -->
+      <!-- Interactive results -->
       <section id="results-panel" class="results-section" aria-labelledby="results-title" hidden>
         <div class="results-header">
           <div>
             <h2 id="results-title" class="results-title">Review for <span id="results-username"></span></h2>
             <p id="results-counts" class="results-counts"></p>
           </div>
-          <button id="new-review-btn" type="button" class="btn-secondary btn-compact">New review</button>
+          <div class="results-actions">
+            <a class="btn-link btn-secondary btn-compact" href="/history">View history</a>
+            <button id="new-review-btn" type="button" class="btn-secondary btn-compact">New review</button>
+          </div>
         </div>
 
         <div id="keywords-block" class="keywords-block" hidden>
-          <h3 class="block-label">Extracted job skills</h3>
+          <h3 class="block-label">Extracted skills — click one to highlight mentions</h3>
           <ul id="keywords-list" class="chip-list"></ul>
         </div>
 
         <div id="reviews-list" class="reviews-list"></div>
 
         <aside class="sampling-callout" aria-label="Review limitation">
-          <strong>Limited source sample:</strong> Each review inspects up to 3 source files (2,000 characters max per file), README headings/opening text, and recent commit metadata. It is not a whole-repository audit — verify findings against your code before acting on them.
+          <strong>Limited source sample:</strong> Each review inspects up to 3 source files (2,000 characters max each, marked when truncated), README headings/intro text, and recent commits. Verify findings against the full repository.
         </aside>
       </section>
 
-      <!-- Saved review history (loaded from GET /reviews) -->
-      <section id="history-panel" class="history-section" aria-labelledby="history-title" hidden>
-        <h2 id="history-title" class="history-title">Recent reviews</h2>
-        <ul id="history-list" class="history-list"></ul>
+      <!-- Editorial bento filler grid -->
+      <section class="bento-grid reveal" aria-label="Why RecruiterEye">
+        <article class="bento-card">
+          <p class="bento-stat">22.5%</p>
+          <h3>Cheaper than 120b alone</h3>
+          <p>TF-IDF filters first, <code>gpt-oss-20b</code> scores cheaply, and <code>gpt-oss-120b</code> reads only the top 2 repos.</p>
+        </article>
+        <article class="bento-card">
+          <p class="bento-stat">2.7×</p>
+          <h3>Under the 8k TPM limit</h3>
+          <p>Dumping 6 raw repos hits ~21.9k tokens before code. Our largest call stays under 3k tokens.</p>
+        </article>
+        <article class="bento-card">
+          <p class="bento-stat">3 × 2k</p>
+          <h3>Focused code sample</h3>
+          <p>Skips configs, tests, and minified bundles to inspect real entry points — then flags truncation honestly.</p>
+        </article>
       </section>
 
-      <!-- How it works -->
-      <section id="how-it-works" class="how-section" aria-labelledby="how-title">
-        <h2 id="how-title">How it works</h2>
-        <div class="steps">
-          <article class="step">
-            <span class="step-number">01</span>
-            <h3>Fetch &amp; match</h3>
-            <p>Reads pinned (or non-fork) repos, extracts job skills, and keeps the top 4 using TF-IDF similarity.</p>
-          </article>
-          <article class="step">
-            <span class="step-number">02</span>
-            <h3>Score presentation</h3>
-            <p>Rates commit history, project structure, and README clarity on a 1–10 scale.</p>
-          </article>
-          <article class="step">
-            <span class="step-number">03</span>
-            <h3>Review top repos</h3>
-            <p>Samples source code from up to 2 top projects and highlights red flags and top fixes.</p>
-          </article>
+      <div style="text-align: center; margin-top: 24px;" class="reveal">
+        <a class="btn-link btn-secondary" href="/how-it-works">Explore the pipeline &amp; cost lab <span class="btn-arrow" aria-hidden="true">→</span></a>
+      </div>
+
+      <!-- Optional mini-game: spot which repo a recruiter would shortlist -->
+      <section id="recruiter-game" class="card card-framed game-card reveal" aria-labelledby="game-title">
+        <div class="game-header">
+          <div>
+            <p class="preset-label" style="margin: 0 0 4px;">Interactive mini-game · 4 rounds</p>
+            <h2 id="game-title" class="state-title" style="font-size: 20px;">Recruiter Speed Round</h2>
+            <p id="game-prompt" class="state-text">Pick the repository a recruiter would shortlist first.</p>
+          </div>
+          <div class="game-stats">
+            <span id="game-round" class="meta-pill">1 / 4</span>
+            <span id="game-score" class="meta-pill">Score: 0</span>
+          </div>
+        </div>
+        <div id="game-choices" class="game-choices"></div>
+        <p id="game-feedback" class="game-feedback" aria-live="polite" hidden></p>
+        <div id="game-actions" class="game-actions" hidden>
+          <button id="game-next-btn" type="button" class="btn-primary btn-compact">Next round <span class="btn-arrow" aria-hidden="true">→</span></button>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <span>RecruiterEye</span>
-      <span>Sampled source review — always verify findings against the repo.</span>
+      <span>RecruiterEye · Editorial pure-white build</span>
+      <div class="footer-links">
+        <a href="/how-it-works">How it works</a>
+        <a href="/history">History</a>
+        <a href="/docs">API docs</a>
+      </div>
     </footer>
   </body>
 </html>

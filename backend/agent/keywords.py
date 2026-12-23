@@ -17,7 +17,7 @@ def get_keywords(job_input: str) -> list[str]:
     )
     reply = ask_llm(prompt)
 
-    # Split on commas or newlines, clean whitespace, and deduplicate in order.
+    # Comma/newline pe todke lowercase karo aur dict.fromkeys se duplicates hatao (order safe rahega).
     raw = [part.strip().lower() for part in reply.replace("\n", ",").split(",")]
     keywords = list(dict.fromkeys(k for k in raw if k))
 

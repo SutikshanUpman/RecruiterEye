@@ -7,19 +7,19 @@ def filter_repos(repos: list[dict], keywords: list[str], top_n: int = 4) -> list
     if not repos or not keywords:
         return repos[:top_n]
 
-    # Combine repo name, README, and file paths into one searchable document per repo.
+    # Repo name, README aur file paths ko milake ek searchable text document banao.
     texts = [f"{r['name']} {r['readme']} {' '.join(r['structure'])}" for r in repos]
     query = " ".join(keywords)
 
     vectorizer = TfidfVectorizer(stop_words="english")
     analyze = vectorizer.build_analyzer()
-    # Guard against TfidfVectorizer raising ValueError when all tokens are stop words.
+    # Agar sirf stop words hain to TfidfVectorizer crash (ValueError) na kare, isliye pehle check.
     if not any(analyze(text) for text in texts + [query]):
         for repo in repos[:top_n]:
             repo["relevance"] = 0.0
         return repos[:top_n]
 
-    # Fit on repos + query together; last row (matrix[-1]) is the query vector.
+    # Repos + query ko ek saath fit karo; aakhiri row (matrix[-1]) query vector hoti hai.
     matrix = vectorizer.fit_transform(texts + [query])
     scores = cosine_similarity(matrix[-1], matrix[:-1])[0]
 

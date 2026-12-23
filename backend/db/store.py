@@ -3,15 +3,16 @@ import json
 from pathlib import Path
 import sqlite3
 
-# Local SQLite database file (ignored by Git via *.db).
+# Local SQLite DB file ka path (Git mein ignore hai via *.db).
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "recruitereye.db"
 
 
 def _connect() -> sqlite3.Connection:
-    """Opens the SQLite DB and creates the reviews table if it is missing."""
+    """SQLite DB open karta hai aur table nahi hai to bana deta hai."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row  # lets us read columns by name, e.g. row["username"]
+    # row_factory se column index ki jagah naam se padh sakte hain (e.g. row["username"]).
+    conn.row_factory = sqlite3.Row
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS reviews (
@@ -27,10 +28,11 @@ def _connect() -> sqlite3.Connection:
 
 
 def save_review(username: str, job_input: str, result: dict) -> int:
-    """Saves one completed review and returns its new row id."""
+    """Ek completed review DB mein save karke naya row id return karta hai."""
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     conn = _connect()
     try:
+        # Parameterized query (?) SQL injection se bachata hai.
         cursor = conn.execute(
             "INSERT INTO reviews (username, job_input, result_json, created_at) VALUES (?, ?, ?, ?)",
             (username, job_input, json.dumps(result), now),
@@ -38,14 +40,15 @@ def save_review(username: str, job_input: str, result: dict) -> int:
         conn.commit()
         return cursor.lastrowid
     finally:
+        # Python 3.10 mein sqlite3 ka `with` connection close nahi karta, isliye finally zaroori hai.
         conn.close()
 
 
 def list_reviews(limit: int = 10) -> list[dict]:
-    """Returns short summaries of the newest saved reviews."""
+    """Latest saved reviews ki short summary list return karta hai."""
     conn = _connect()
     try:
-        # ORDER BY id DESC shows the newest reviews first.
+        # ORDER BY id DESC se sabse naya review upar aata hai.
         rows = conn.execute(
             "SELECT id, username, job_input, result_json, created_at FROM reviews ORDER BY id DESC LIMIT ?",
             (limit,),
@@ -66,7 +69,7 @@ def list_reviews(limit: int = 10) -> list[dict]:
 
 
 def get_review(review_id: int) -> dict | None:
-    """Returns one saved review result dict, or None if not found."""
+    """Diye gaye id ka saved review JSON wapas deta hai, warna None."""
     conn = _connect()
     try:
         row = conn.execute(

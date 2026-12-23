@@ -13,12 +13,12 @@ def ask_llm(prompt: str, model: str = CHEAP_MODEL, temperature: float = 0) -> st
     """Sends a prompt to Groq and returns trimmed plain-text output."""
     global client
     if client is None:
-        # Import lazily so /health and tests work without a local .env file.
+        # Lazy import taaki /health aur tests bina GROQ_API_KEY ke bhi chal sakein.
         from backend.core.config import GROQ_API_KEY
 
         if not GROQ_API_KEY:
             raise ReviewError("Groq is not configured on the server.", 503)
-        # Fail fast (max_retries=0) rather than stalling an HTTP request.
+        # max_retries=0 rakha hai taaki failure pe request hang na ho aur turant error mile.
         client = Groq(api_key=GROQ_API_KEY, timeout=REQUEST_TIMEOUT_SECONDS, max_retries=0)
 
     response = client.chat.completions.create(

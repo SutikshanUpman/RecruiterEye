@@ -13,7 +13,7 @@ gh = None
 
 
 def _get_token() -> str:
-    # Import lazily so /health and tests work without a local .env file.
+    # Lazy import isliye rakha hai taaki /health aur tests bina .env ke chal sakein.
     from backend.core.config import GITHUB_TOKEN
 
     if not GITHUB_TOKEN:
@@ -73,7 +73,7 @@ def get_pinned(username: str) -> list[dict]:
         if not isinstance(nodes, list):
             raise ValueError("Invalid pinned repositories")
 
-        # Keep only repos owned by this user (case-insensitive login match).
+        # Sirf usi user ke owned repos rakho (login check case-insensitive hai).
         return [
             {"name": node["name"], "url": node["url"]}
             for node in nodes
@@ -108,7 +108,7 @@ def get_structure(username: str, repo_name: str, repo=None) -> list[str]:
         tree = repo.get_git_tree(repo.default_branch, recursive=True)
         return [item.path for item in tree.tree if item.type == "blob"]
     except GithubException as exc:
-        # GitHub returns 409 for an empty repository with no commits yet.
+        # GitHub empty repo (zero commits) pe 409 deta hai — use real error mat mano.
         if exc.status == 409:
             return []
         raise
@@ -151,7 +151,7 @@ def fetch_profile(username: str) -> list[dict]:
     """Fetches pinned repos (or non-fork repos if none are pinned) with metadata."""
     repos = get_pinned(username) or get_repos(username)
     for repo in repos:
-        # Fetch the repo object once per repository to avoid redundant API calls.
+        # Ek hi baar repo object fetch karo, taaki 3 metadata calls mein extra API hit na ho.
         repo_obj = get_github().get_repo(f"{username}/{repo['name']}")
         repo["readme"] = get_readme(username, repo["name"], repo=repo_obj)
         repo["structure"] = get_structure(username, repo["name"], repo=repo_obj)

@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
 
-# Load variables from a local .env file into the process environment.
+# Local .env file se saari keys environment variables mein load karta hai.
 load_dotenv()
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
