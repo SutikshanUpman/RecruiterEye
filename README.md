@@ -79,7 +79,7 @@ recruitereye/
 │   ├── github_api/      # GraphQL + REST fetch (reuses repo obj, marks truncation)
 │   ├── agent/           # llm, keywords, filter, scorer, reviewer
 │   ├── db/              # stdlib sqlite3 history store
-│   ├── routers/         # /review & /reviews routes + safe error mapping
+│   ├── routers/         # /review, /reviews & /payments (Sandbox) routes
 │   └── web/             # 3-page white editorial UI + grain, floaters & mini-game
 ├── tests/               # Mocked unit, API, history & UI checks
 ├── .github/workflows/   # CI tests + GHCR Docker build
@@ -112,6 +112,9 @@ Or with Docker: `docker build -t recruitereye . && docker run --rm --env-file .e
 | `POST /review` | Runs the pipeline and saves non-empty reviews. |
 | `GET /reviews` | Lists latest 10 saved reviews. |
 | `GET /reviews/{id}` | Reloads a saved review without API calls (`404` if missing). |
+| `GET /payments/status` | Reports whether optional PayPal Sandbox keys are set. |
+| `POST /payments/create-order` | Creates a `$5.00` PayPal Sandbox demo order (no real money). |
+| `POST /payments/capture-order/{id}` | Captures an approved Sandbox demo order. |
 
 Errors: `422` bad input · `404` missing · `502` upstream/bad model JSON · `503` missing/bad keys or rate limit · `504` timeout.
 
@@ -123,7 +126,7 @@ Errors: `422` bad input · `404` missing · `502` upstream/bad model JSON · `50
 ## Tests
 
 ```cmd
-python -B -m pytest -q -p no:cacheprovider   # 75 passed (1 Starlette warning)
+python -B -m pytest -q -p no:cacheprovider   # 83 passed (1 Starlette warning)
 node --check backend\web\*.js                # common, form, how, history, game OK
 ```
 

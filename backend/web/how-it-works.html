@@ -128,6 +128,19 @@
         </div>
       </section>
 
+      <!-- Optional PayPal Sandbox checkout demo (no real money) -->
+      <section class="card card-framed lab-card reveal" aria-labelledby="sandbox-title">
+        <p class="preset-label" style="margin: 0 0 4px;">Demo only · PayPal Sandbox (no real money)</p>
+        <h2 id="sandbox-title" class="state-title">Pro tier checkout demo</h2>
+        <p id="paypal-status-text" class="state-text">Checking PayPal Sandbox configuration…</p>
+        <div class="state-actions">
+          <button id="paypal-create-btn" type="button" class="btn-primary btn-compact" disabled>Create $5.00 Sandbox order</button>
+          <a id="paypal-approve-link" class="btn-link btn-secondary btn-compact" href="#" target="_blank" rel="noopener noreferrer" hidden>Approve in Sandbox <span class="btn-arrow" aria-hidden="true">→</span></a>
+          <button id="paypal-capture-btn" type="button" class="btn-secondary btn-compact" hidden>Capture order</button>
+        </div>
+        <p id="paypal-result" class="game-feedback" aria-live="polite" hidden></p>
+      </section>
+
       <div style="text-align: center; margin-top: 34px;" class="reveal">
         <a class="btn-link btn-primary" href="/">Run a review now <span class="btn-arrow" aria-hidden="true">→</span></a>
       </div>

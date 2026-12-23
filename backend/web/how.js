@@ -87,3 +87,85 @@ if (slider) {
 }
 
 showStage(0);
+
+// --- Optional PayPal Sandbox demo (no real money) ---
+const ppStatus = el("paypal-status-text");
+const ppCreateBtn = el("paypal-create-btn");
+const ppApproveLink = el("paypal-approve-link");
+const ppCaptureBtn = el("paypal-capture-btn");
+const ppResult = el("paypal-result");
+let activeOrderId = null;
+
+function showPaypalFeedback(text, isGood = false) {
+  if (!ppResult) return;
+  ppResult.className = `game-feedback${isGood ? " is-good" : " is-bad"}`;
+  ppResult.textContent = text;
+  ppResult.hidden = false;
+}
+
+async function initPaypalDemo() {
+  if (!ppStatus || !ppCreateBtn) return;
+  try {
+    const res = await fetch("/payments/status");
+    const data = res.ok ? await res.json().catch(() => null) : null;
+    if (!data?.configured) {
+      ppStatus.textContent = "Sandbox keys are not set yet. Add PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in .env or Render to enable this demo.";
+      ppCreateBtn.disabled = true;
+      return;
+    }
+    ppStatus.textContent = `Connected in Sandbox mode (${data.amount} ${data.currency} test order). Create an order, approve it with a PayPal test buyer, then capture it.`;
+    ppCreateBtn.disabled = false;
+  } catch {
+    ppStatus.textContent = "Could not check PayPal Sandbox status right now.";
+  }
+}
+
+if (ppCreateBtn) {
+  ppCreateBtn.addEventListener("click", async () => {
+    ppCreateBtn.disabled = true;
+    ppApproveLink.hidden = true;
+    ppCaptureBtn.hidden = true;
+    try {
+      const res = await fetch("/payments/create-order", { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.order_id) {
+        showPaypalFeedback(data?.detail || "Could not create Sandbox order.");
+        return;
+      }
+      activeOrderId = data.order_id;
+      const safeUrl = RE_UI.safeHttpUrl(data.approve_url);
+      if (safeUrl) {
+        ppApproveLink.href = safeUrl;
+        ppApproveLink.hidden = false;
+      }
+      ppCaptureBtn.hidden = false;
+      showPaypalFeedback(`Order ${activeOrderId} created (${data.status}). Approve it in Sandbox, then click Capture order.`, true);
+    } catch {
+      showPaypalFeedback("Network error while creating Sandbox order.");
+    } finally {
+      ppCreateBtn.disabled = false;
+    }
+  });
+}
+
+if (ppCaptureBtn) {
+  ppCaptureBtn.addEventListener("click", async () => {
+    if (!activeOrderId) return;
+    ppCaptureBtn.disabled = true;
+    try {
+      const res = await fetch(`/payments/capture-order/${encodeURIComponent(activeOrderId)}`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        showPaypalFeedback(data?.detail || "Could not capture Sandbox order.");
+        return;
+      }
+      showPaypalFeedback(`Order ${data.order_id} status: ${data.status} (Sandbox mode — no real money charged).`, data.status === "COMPLETED");
+    } catch {
+      showPaypalFeedback("Network error while capturing Sandbox order.");
+    } finally {
+      ppCaptureBtn.disabled = false;
+    }
+  });
+}
+
+void initPaypalDemo();
