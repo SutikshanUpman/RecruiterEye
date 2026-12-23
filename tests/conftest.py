@@ -23,3 +23,11 @@ def block_network(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", guard(socket.socket.connect))
     monkeypatch.setattr(socket.socket, "connect_ex", guard(socket.socket.connect_ex))
+
+
+@pytest.fixture(autouse=True)
+def temp_db(monkeypatch, tmp_path):
+    """Point SQLite to a temporary file so tests never touch local saved reviews."""
+    from backend.db import store
+
+    monkeypatch.setattr(store, "DB_PATH", tmp_path / "test_recruitereye.db")

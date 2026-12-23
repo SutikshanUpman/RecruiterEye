@@ -9,6 +9,7 @@ from backend.agent.keywords import get_keywords
 from backend.agent.reviewer import pick_top, review_repo
 from backend.agent.scorer import score_all
 from backend.core.errors import ReviewError
+from backend.db.store import get_review, list_reviews, save_review
 from backend.github_api.fetch import fetch_profile
 
 router = APIRouter(tags=["reviews"])
@@ -56,6 +57,8 @@ class ReviewResponse(BaseModel):
 
 def _github_http_error(status: int | None, exc: Exception) -> HTTPException:
     # Return safe, generic messages instead of exposing raw upstream error bodies.
+    if status == 401:
+        return HTTPException(503, "GitHub authentication failed. Check the server's GITHUB_TOKEN.")
     if status == 404:
         return HTTPException(404, "GitHub user or repository not found.")
     if status in (403, 429):
@@ -114,10 +117,28 @@ def run_review(request: ReviewRequest) -> ReviewResponse:
         )
         for repo in selected
     ]
-    return ReviewResponse(
+    result = ReviewResponse(
         username=request.username,
         keywords=keywords,
         repos_fetched=len(repos),
         repos_scored=len(scored),
         reviews=reviews,
     )
+    if reviews:
+        save_review(request.username, request.job_input, result.model_dump())
+    return result
+
+
+@router.get("/reviews")
+def recent_reviews() -> list[dict]:
+    """Lists up to 10 most recent saved reviews from SQLite."""
+    return list_reviews()
+
+
+@router.get("/reviews/{review_id}", response_model=ReviewResponse)
+def read_review(review_id: int) -> dict:
+    """Loads one saved review from SQLite without calling GitHub or Groq."""
+    saved = get_review(review_id)
+    if saved is None:
+        raise HTTPException(404, "Saved review not found.")
+    return saved

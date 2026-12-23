@@ -31,6 +31,8 @@ const loadingPanel = el("loading-panel");
 const errorPanel = el("error-panel");
 const emptyPanel = el("empty-panel");
 const resultsPanel = el("results-panel");
+const historyPanel = el("history-panel");
+const historyList = el("history-list");
 
 let isSubmitting = false;
 
@@ -402,6 +404,7 @@ async function submitReview() {
       return;
     }
     renderResults(payload);
+    void loadHistory();
   } catch (err) {
     if (err?.name === "AbortError") {
       showError("The review timed out", "The request took longer than expected. Please try again.");
@@ -446,4 +449,59 @@ el("new-review-btn").addEventListener("click", () => {
   usernameInput.select();
 });
 
+// --- Saved review history (SQLite) ---
+async function openSavedReview(item) {
+  if (isSubmitting) return;
+  try {
+    const response = await fetch(`/reviews/${item.id}`);
+    const payload = await response.json().catch(() => null);
+    if (!response.ok || !isValidResponse(payload)) {
+      showError("Could not open saved review", "The saved review could not be loaded. Please try again.");
+      return;
+    }
+    usernameInput.value = item.username;
+    jobInput.value = item.job_input;
+    setFieldError(usernameInput, "");
+    setFieldError(jobInput, "");
+    updateCounter();
+    renderResults(payload);
+  } catch {
+    showError("Connection error", "Could not reach the RecruiterEye server to load the saved review.");
+  }
+}
+
+async function loadHistory() {
+  if (!historyPanel || !historyList) return;
+  try {
+    const response = await fetch("/reviews");
+    const items = response.ok ? await response.json().catch(() => null) : null;
+    if (!Array.isArray(items) || items.length === 0) {
+      historyPanel.hidden = true;
+      return;
+    }
+
+    historyList.textContent = "";
+    for (const item of items) {
+      const li = makeEl("li");
+      const btn = makeEl("button", "history-btn");
+      btn.type = "button";
+
+      const main = makeEl("span", "history-main");
+      const shortJob = item.job_input.length > 60 ? `${item.job_input.slice(0, 60)}…` : item.job_input;
+      main.append(makeEl("span", "history-user", item.username), makeEl("span", "history-job", shortJob));
+
+      const meta = makeEl("span", "history-meta", plural(item.review_count, "review", "reviews"));
+      btn.append(main, meta);
+      btn.addEventListener("click", () => void openSavedReview(item));
+
+      li.appendChild(btn);
+      historyList.appendChild(li);
+    }
+    historyPanel.hidden = false;
+  } catch {
+    historyPanel.hidden = true;
+  }
+}
+
 updateCounter();
+void loadHistory();
