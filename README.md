@@ -26,7 +26,7 @@ Enter a GitHub username and a target role or job description. RecruiterEye picks
 | **Minimal Web UI** (`/`) | ✅ Built | Pure-white, zero-blue UI with live form, states, and **Recent reviews** list. Manual desktop/mobile QA still pending. |
 | **Tests & live check** | ✅ Passing | **68/68** `pytest` tests + **13/13** JS UI checks + live GitHub/Groq/SQLite & file-picker checks (23 Dec 2026). |
 | **Repo fetch & file selection** | ✅ Done | Reuses PyGithub repo object once per repo; explicit test/config/minified skips, entry-point priority, truncation markers, and evidence-grounded prompt. |
-| **Docker** | ⏳ Pending check | `Dockerfile` and `.dockerignore` are ready; verify `docker build` once Docker Desktop's engine is healthy. |
+| **Docker & CI** | ✅ Added | GitHub Actions runs `pytest` and builds/publishes the Docker image to `ghcr.io`; `Dockerfile` supports `$PORT` for cloud hosts. |
 | **Later (v2+)** | ⏸ Deferred | Live review-accuracy eval suite, `Next.js` + `Vitest`, LangGraph, RAG, chatbot, Razorpay. |
 
 ---
@@ -86,6 +86,7 @@ recruitereye/
 │   ├── routers/         # /review and /reviews endpoints
 │   └── web/             # Minimal white-themed UI (index.html, styles.css, form.js)
 ├── tests/               # Mocked unit, API, history, and web UI tests
+├── .github/workflows/   # CI tests + Docker publish to GHCR
 ├── Dockerfile
 ├── .dockerignore
 ├── .env.example
@@ -124,6 +125,15 @@ With Docker Desktop running (mount a volume so saved SQLite reviews persist acro
 docker build -t recruitereye .
 docker run --rm --env-file .env -v recruitereye-data:/app/backend/data -p 8000:8000 recruitereye
 ```
+
+### Deploy a live URL (Render / Railway / Fly.io)
+
+GitHub Pages only serves static files, so it cannot run Python/FastAPI or keep API keys private. GitHub Actions automatically runs tests and publishes the Docker image to GitHub Container Registry (`ghcr.io/sutikshanupman/recruitereye:latest`) on every push to `main`.
+
+To get a public live URL (for example on **Render** or **Railway**):
+1. Connect `SutikshanUpman/RecruiterEye` and deploy from `Dockerfile`.
+2. Set `GITHUB_TOKEN` and `GROQ_API_KEY` as environment variables in the host dashboard (do not commit `.env`).
+3. Optionally attach a persistent volume at `/app/backend/data` if you want saved SQLite reviews to survive restarts.
 
 ---
 
