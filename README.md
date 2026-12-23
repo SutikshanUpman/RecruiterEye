@@ -6,12 +6,15 @@
 
 Enter a GitHub username and a target role or job description. RecruiterEye picks your most relevant repositories, scores them, and writes a blunt review of what stands out and what to fix.
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-137333?style=flat-square)](https://recruitereye.onrender.com/)
 ![Python 3.10](https://img.shields.io/badge/Python-3.10-1f1f1f?style=flat-square&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-1f1f1f?style=flat-square&logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-History-5e5e5e?style=flat-square&logo=sqlite&logoColor=white)
 ![pytest](https://img.shields.io/badge/pytest-68_passed-137333?style=flat-square)
 
-[Progress](#progress) · [How it works](#how-it-works) · [Quick start](#quick-start) · [API](#api) · [Tests](#tests)
+**[Open Live App →](https://recruitereye.onrender.com/)** · [Progress](#progress) · [How it works](#how-it-works) · [Quick start](#quick-start) · [API](#api) · [Tests](#tests)
+
+*(Free Render tier may take ~30–60 seconds to wake up after being idle.)*
 
 </div>
 
@@ -26,7 +29,7 @@ Enter a GitHub username and a target role or job description. RecruiterEye picks
 | **Minimal Web UI** (`/`) | ✅ Built | Pure-white, zero-blue UI with live form, states, and **Recent reviews** list. Manual desktop/mobile QA still pending. |
 | **Tests & live check** | ✅ Passing | **68/68** `pytest` tests + **13/13** JS UI checks + live GitHub/Groq/SQLite & file-picker checks (23 Dec 2026). |
 | **Repo fetch & file selection** | ✅ Done | Reuses PyGithub repo object once per repo; explicit test/config/minified skips, entry-point priority, truncation markers, and evidence-grounded prompt. |
-| **Docker & CI** | ✅ Added | GitHub Actions runs `pytest` and builds/publishes the Docker image to `ghcr.io`; `Dockerfile` supports `$PORT` for cloud hosts. |
+| **Docker, CI & Live Deploy** | ✅ Live | Deployed via Docker on [Render](https://recruitereye.onrender.com/) (`/health` and `/` return `200`); GitHub Actions runs `pytest` and publishes to `ghcr.io`. |
 | **Later (v2+)** | ⏸ Deferred | Live review-accuracy eval suite, `Next.js` + `Vitest`, LangGraph, RAG, chatbot, Razorpay. |
 
 ---
